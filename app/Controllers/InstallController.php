@@ -91,6 +91,17 @@ class InstallController extends Controller
 
     private function isInstalled()
     {
+        // An existing admin account means installation already happened,
+        // regardless of the APP_KEY state (e.g. .env reset on container recreate)
+        try {
+            $db = Database::getInstance();
+            if ($db->query('SELECT count(*) as c FROM users')->fetchColumn() > 0) {
+                return true;
+            }
+        } catch (\Exception $e) {
+            // Database not ready yet: fall through to the key based check
+        }
+
         // Check if .env exists and APP_KEY is set to something other than the default/example
         $envPath = ROOT.'/.env';
         if (! file_exists($envPath)) {
